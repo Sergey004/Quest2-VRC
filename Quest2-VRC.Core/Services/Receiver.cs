@@ -16,6 +16,7 @@ namespace Quest2_VRC
     public class Receiver
     {
         private static OscServer? oscServer;
+        private static object? oscQueryService;
         public static event Action<string, object> PluginCommandReceived;
 
         public static async void Run()
@@ -25,20 +26,21 @@ namespace Quest2_VRC
 
             var tcpPort = Extensions.GetAvailableTcpPort();
             int udpPort;
-            if (Global.UseCustomPort==false)
+            if (Global.UseCustomPort == false)
             {
                 udpPort = Extensions.GetAvailableUdpPort();
-                var oscQuery = new OSCQueryServiceBuilder()
-                    .WithTcpPort(tcpPort)
-                    .WithUdpPort(udpPort)
-                    .WithServiceName("Quest2-VRC OSCQuery Receiver")
-                    .WithDefaults()
-                    .Build();
             }
             else
             {
-                udpPort = (int)Global.ReceivePort;
+                udpPort = Global.ReceivePort;
             }
+
+            oscQueryService = new OSCQueryServiceBuilder()
+                .WithTcpPort(tcpPort)
+                .WithUdpPort(udpPort)
+                .WithServiceName("Quest2-VRC OSCQuery Receiver")
+                .WithDefaults()
+                .Build();
 
             var IP = IPAddress.Parse((string)Global.HostIP);
 
@@ -46,16 +48,8 @@ namespace Quest2_VRC
             oscServer.FilterRegisteredMethods = false;
             
             oscServer.MessageReceived += OscServer_MessageReceived;
-            if (Global.UseCustomPort == false)
-            {
-                Logger.LogToConsole($"Receiver started on port: UDP: {udpPort} TCP: {tcpPort}");  
-                 
-            }
-            else
-            {
-                Logger.LogToConsole($"Receiver started on port: UDP: {udpPort}");
-            }
             oscServer.Start();
+            Logger.LogToConsole($"Receiver started on port: UDP: {udpPort} TCP: {tcpPort}");
            
 
             await Task.Delay(3000);
